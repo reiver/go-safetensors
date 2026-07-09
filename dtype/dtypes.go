@@ -1,4 +1,4 @@
-package dbyte
+package dtype
 
 const (
 	// boolean
