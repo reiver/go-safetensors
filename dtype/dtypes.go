@@ -29,7 +29,7 @@ const (
 	F8_E8M0 = DType("F8_E8M0")
 
 	// FP8 E4M3 (FNUZ) <https://arxiv.org/pdf/2206.02915.pdf>
-	F8_E4M3FNUZ = DType("F8_E8M0")
+	F8_E4M3FNUZ = DType("F8_E4M3FNUZ")
 
 	// FP8 E5M2 (FNUZ) <https://arxiv.org/pdf/2206.02915.pdf>
 	F8_E5M2FNUZ = DType("F8_E5M2FNUZ")
