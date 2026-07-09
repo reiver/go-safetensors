@@ -2,14 +2,22 @@ package safetensors
 
 import (
 	"encoding/binary"
+
+	"codeberg.org/reiver/go-erorr"
+	"codeberg.org/reiver/go-field"
 )
 
-func headerLengthPrefix(raw []byte) (int, error) {
-	const numBytes = 8
+const lenHeaderLengthPrefix = 8
 
-	if len(raw) < numBytes {
-		return 0, ErrFileTooSmall
+func headerLengthPrefix(raw []byte) (int, error) {
+	if len(raw) < lenHeaderLengthPrefix {
+		var err error = ErrFileTooSmall
+		err = erorr.Wrap(err, "file smaller than header-length-prefix size",
+			field.Int("file-size", len(raw)),
+			field.Int("header-length-prefix-size", lenHeaderLengthPrefix),
+		)
+		return 0, err
 	}
 
-	return int(binary.LittleEndian.Uint64(raw[:numBytes])), nil
+	return int(binary.LittleEndian.Uint64(raw[:lenHeaderLengthPrefix])), nil
 }
