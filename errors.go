@@ -5,6 +5,8 @@ import (
 )
 
 const (
+	ErrBytesNil                 = erorr.Error("safetensors: nil bytes")
+	ErrFileNil                  = erorr.Error("safetensors: nil file")
 	ErrFileTooSmall             = erorr.Error("safetensors: file too small")
 	ErrHeaderLengthPrefixTooBig = erorr.Error("safetensors: header length prefix too big")
 	ErrHeaderParsingError       = erorr.Error("safetensors: header parsing error")
