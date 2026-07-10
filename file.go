@@ -1,25 +1,69 @@
 package safetensors
 
+import (
+	"os"
+
+	"golang.org/x/sys/unix"
+)
+
 // File represents a .safetensors file.
 //
 // See also:
 //
 //	• [Parse]
 type File struct {
-	header map[string]headerInfo
-	data   []byte
+	header  map[string]headerInfo
+	tensors []byte
+
+	osfile   *os.File
+	raw      []byte
+	doMunmap bool
 }
 
-// Close closes a [File].
+// Open opens a .safetensors file.
 //
-// Close makes [File] fit the [io.Closer] interface.
-func (receiver *File) Close() error {
-	if nil == receiver {
-		return nil
+// Behind the scenes it uses mmap to do all this in a performant way.
+func Open(file *File, filename string) error {
+	if nil == file {
+		return ErrFileNil
 	}
 
-	receiver.header = nil
-	receiver.data   = nil
+	{
+		osfile, err := os.Open(filename)
+		if nil != err {
+			return err
+		}
+		if nil == osfile {
+			return errOsFileNil
+		}
+
+		file.osfile = osfile
+	}
+
+	fileinfo, err := file.osfile.Stat()
+	if nil != err {
+		return err
+	}
+
+	size := fileinfo.Size()
+	if size <= 0 {
+		return ErrFileTooSmall
+	}
+
+	{
+		raw, err := unix.Mmap(int(file.osfile.Fd()), 0, int(size), unix.PROT_READ, unix.MAP_SHARED)
+		if nil != err {
+			return err
+		}
+
+		file.raw = raw
+		file.doMunmap = true
+	}
+
+	err = Parse(file, file.raw)
+	if nil != err {
+		return err
+	}
 
 	return nil
 }
@@ -33,13 +77,56 @@ func Parse(file *File, raw []byte) error {
 		return ErrBytesNil
 	}
 
-	headerMap, bytes, err := split(raw)
+	headerMap, tensors, err := split(raw)
 	if nil != err {
 		return err
 	}
 
-	file.header = headerMap
-	file.data   = bytes
+	file.header  = headerMap
+	file.tensors = tensors
+
+	return nil
+}
+
+// Close closes a [File].
+//
+// Close makes [File] fit the [io.Closer] interface.
+func (receiver *File) Close() error {
+	if nil == receiver {
+		return nil
+	}
+
+	if nil != receiver.osfile {
+		defer receiver.osfile.Close()
+	}
+	if nil != receiver.raw && receiver.doMunmap {
+		defer receiver.munmap()
+	}
+
+	receiver.header  = nil
+	receiver.tensors = nil
+	receiver.osfile  = nil
+
+	return nil
+}
+
+func (receiver *File) munmap() error {
+	if nil == receiver {
+		return nil
+	}
+	if nil == receiver.raw {
+		return nil
+	}
+	if !receiver.doMunmap {
+		return nil
+	}
+
+	err := unix.Munmap(receiver.raw)
+	if nil != err {
+		return err
+	}
+
+	receiver.raw = nil
 
 	return nil
 }

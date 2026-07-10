@@ -12,3 +12,7 @@ const (
 	ErrHeaderParsingError       = erorr.Error("safetensors: header parsing error")
 	ErrReceiverNil              = erorr.Error("safetensors: receiver nil")
 )
+
+const (
+	errOsFileNil = erorr.Error("safetensors: nil *os.File")
+)
