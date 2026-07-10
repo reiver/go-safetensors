@@ -4,6 +4,8 @@ import (
 	"os"
 
 	"golang.org/x/sys/unix"
+
+	"github.com/reiver/go-safetensors/kind"
 )
 
 // File represents a .safetensors file.
@@ -129,4 +131,30 @@ func (receiver *File) munmap() error {
 	receiver.raw = nil
 
 	return nil
+}
+
+// TensorElementType returns the element type, as a [kind.Kind], of the tensor with the provided name.
+//
+// Example usage:
+//
+//	k := file.TensorElementType("embeddings.LayerNorm.weight")
+func (receiver *File) TensorElementType(name string) (kind.Kind, bool) {
+	if nil == receiver {
+		return kind.Unsupported, false
+	}
+	if len(receiver.header) <= 0 {
+		return kind.Unsupported, false
+	}
+
+	info, found := receiver.header[name]
+	if !found {
+		return kind.Unsupported, false
+	}
+
+	k := info.DType.Kind()
+	if kind.Unsupported == k {
+		return kind.Unsupported, false
+	}
+
+	return k, true
 }
